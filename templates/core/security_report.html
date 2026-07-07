@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+{% block title %}Recommendation Security Report — ShieldReview{% endblock %}
+{% block content %}
+<div class="no-print" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+    <a href="{% url 'admin_portal' %}" class="btn">← Back to Admin Portal</a>
+    <button class="btn btn-primary" onclick="window.print()">🖨️ Print Report / Save as PDF</button>
+</div>
+
+<div class="report-container">
+    <!-- Report Header -->
+    <header class="report-header">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--panel-border); padding-bottom: 20px;">
+            <div>
+                <span class="report-logo">🛡️ ShieldReview Security Suite</span>
+                <h1 style="font-size: 28px; margin: 8px 0 2px;">Recommendation Security &amp; Audit Report</h1>
+                <p class="muted-mono" style="margin: 0; font-size: 13px;">Classification: CONFIDENTIAL // SECURITY AUDIT</p>
+            </div>
+            <div style="text-align: right; font-size: 13px;">
+                <p style="margin: 0;"><strong>Audit Date:</strong> {{ timestamp }}</p>
+                <p style="margin: 4px 0 0;"><strong>Auditor:</strong> {{ user.username }}</p>
+                <p style="margin: 4px 0 0;"><strong>Dataset Size:</strong> {{ total_reviews|floatformat:0 }} records</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Section 1: Executive Summary -->
+    <section class="report-section">
+        <h2>1. Executive Summary</h2>
+        <p>
+            This security report details the vulnerabilities identified within the review system based on a machine learning audit of the active dataset containing <strong>{{ total_reviews|floatformat:0 }}</strong> reviews. An analysis was performed to isolate <strong>fake reviews</strong> (content-level deceit) and coordinated <strong>shilling attacks</strong> (user-profile manipulation designed to boost or degrade product rankings).
+        </p>
+        
+        <div class="grid grid-3" style="margin: 20px 0;">
+            <div class="stat-card" style="border-left: 4px solid var(--alert-red);">
+                <div class="stat-label">Fake Review Rate</div>
+                <div class="stat-value" style="color: var(--alert-red);">{{ fake_pct|floatformat:2 }}%</div>
+                <p style="font-size: 12px; margin: 4px 0 0; color: var(--text-muted);">{{ fake_count }} deceitful entries</p>
+            </div>
+            <div class="stat-card" style="border-left: 4px solid var(--warn-amber);">
+                <div class="stat-label">Shilling Attack Rate</div>
+                <div class="stat-value" style="color: var(--warn-amber);">{{ shilling_pct|floatformat:2 }}%</div>
+                <p style="font-size: 12px; margin: 4px 0 0; color: var(--text-muted);">{{ shilling_count }} profiling alerts</p>
+            </div>
+            <div class="stat-card" style="border-left: 4px solid var(--signal-green);">
+                <div class="stat-label">Genuine Reviews</div>
+                <div class="stat-value" style="color: var(--signal-green);">{{ genuine_count }}</div>
+                <p style="font-size: 12px; margin: 4px 0 0; color: var(--text-muted);">Normal user reviews</p>
+            </div>
+        </div>
+
+        <div style="background: var(--panel-raised); border: 1px solid var(--panel-border); border-radius: 8px; padding: 18px; line-height: 1.6;">
+            <strong>Core Finding:</strong> Coordinated shilling activities remain a high threat vector. Approximately <strong>{{ shilling_pct|floatformat:1 }}%</strong> of all users exhibit behavioral patterns typical of shilling attackers. These profiles inject targeted bias, causing substantial shifts in product rankings and compromising recommendation system integrity.
+        </div>
+    </section>
+
+    <!-- Section 2: Shilling Attack Profiles -->
+    <section class="report-section page-break">
+        <h2>2. Shilling Attack Threat Vector Profiles</h2>
+        <p>
+            Coordinated shilling activities are classified into distinct strategies based on target items, rating scores, and behavior profiles.
+        </p>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 20%;">Attack Type</th>
+                        <th style="width: 45%;">Behavior Profile / Target Strategy</th>
+                        <th style="width: 15%;">Occurrences</th>
+                        <th style="width: 10%;">Dataset Share</th>
+                        <th style="width: 10%;">Threat Level</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in attack_breakdown %}
+                    <tr>
+                        <td style="font-weight: 700; color: var(--text-bright);">{{ a.name }}</td>
+                        <td>
+                            {% if 'random' in a.name.lower %}
+                                Attackers assign random ratings across a set of filler items and targeted ratings on the focus item, masking their identity.
+                            {% elif 'average' in a.name.lower %}
+                                Ratings on filler items match their average rating. Targeted focus items receive either max or min ratings to manipulate rank.
+                            {% elif 'bandwagon' in a.name.lower %}
+                                Attackers target high-volume, popular products as filler items to align closely with standard buyer trends and evade filters.
+                            {% elif 'love' in a.name.lower %}
+                                Polarized attack where profiles give extreme maximum or minimum scores, resulting in a large mismatch against average sentiment.
+                            {% elif 'segment' in a.name.lower %}
+                                Focused attack targeting a specific user demographic or category, boosting similarity scores with other items in that group.
+                            {% else %}
+                                Custom coordinated profile targeting recommendation rankings.
+                            {% endif %}
+                        </td>
+                        <td class="muted-mono">{{ a.count }}</td>
+                        <td class="muted-mono" style="font-weight:600;">{{ a.pct|floatformat:2 }}%</td>
+                        <td>
+                            <span class="chip {% if a.threat_level == 'High' %}chip-alert{% else %}chip-pending{% endif %}" style="padding: 2px 8px; font-size:10px;">
+                                {{ a.threat_level }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5">No shilling attacks present in current dataset.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Section 3: Vulnerability Exposure Analysis -->
+    <section class="report-section">
+        <h2>3. Product Category Vulnerability Index</h2>
+        <p>
+            Vulnerability risks vary by category, exposing higher target yields in consumer-focused domains. Below are the top targeted product categories:
+        </p>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product Category</th>
+                        <th>Audited Volume</th>
+                        <th>Fake Review Rate</th>
+                        <th>Shilling Attack Rate</th>
+                        <th>Aggregate Risk Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cat in cat_threat %}
+                    <tr>
+                        <td style="font-weight: 600;">{{ cat.category }}</td>
+                        <td class="muted-mono">{{ cat.total }}</td>
+                        <td class="muted-mono" style="color: var(--alert-red);">{{ cat.fake_pct|floatformat:2 }}%</td>
+                        <td class="muted-mono" style="color: var(--warn-amber);">{{ cat.shill_pct|floatformat:2 }}%</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <div class="progress-track" style="margin: 0; flex: 1; height: 6px;">
+                                    <div class="progress-fill" style="width: {{ cat.risk_score }}%; background: linear-gradient(90deg, var(--warn-amber), var(--alert-red));"></div>
+                                </div>
+                                <span class="muted-mono" style="font-weight: 600;">{{ cat.risk_score|floatformat:1 }}</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5">No category metadata available in dataset.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Section 4: Machine Learning Defense Readiness -->
+    <section class="report-section page-break">
+        <h2>4. Machine Learning Defense Readiness</h2>
+        <p>
+            The ShieldReview system runs three core target classifiers utilizing three different model families (Random Forest, SVM, and XGBoost). The performance metrics of the best-performing models are summarized below:
+        </p>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Detection Target</th>
+                        <th>Optimal Model Class</th>
+                        <th>Accuracy</th>
+                        <th>Precision</th>
+                        <th>Recall</th>
+                        <th>F1 Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for target, m in best_models.items %}
+                    <tr>
+                        <td style="font-weight: 600;">{{ m.label }}</td>
+                        <td class="muted-mono" style="color: var(--signal-green);">{{ m.model_name }}</td>
+                        <td class="muted-mono" style="font-weight:600;">{{ m.accuracy|floatformat:2 }}%</td>
+                        <td class="muted-mono">{{ m.precision|floatformat:2 }}%</td>
+                        <td class="muted-mono">{{ m.recall|floatformat:2 }}%</td>
+                        <td class="muted-mono" style="color: var(--info-blue);">{{ m.f1_score|floatformat:2 }}%</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6">No models have been trained. Metrics are not available yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p style="font-size: 12px; margin-top: 10px; color: var(--text-muted);">
+            * Note: Model performance metrics are generated from testing on a stratified 20% held-out test split.
+        </p>
+    </section>
+
+    <!-- Section 5: Recommendations and Countermeasures -->
+    <section class="report-section">
+        <h2>5. Recommended Security Policies &amp; Countermeasures</h2>
+        <p>
+            To mitigate the risk of shilling attacks and fake reviews, the following architectural countermeasures are recommended for integration:
+        </p>
+        
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div style="background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 14px 18px;">
+                <h4 style="color: var(--info-blue); margin-bottom: 4px;">1. Rate-Limiting &amp; Submission Intervals</h4>
+                <p style="margin: 0; font-size: 13px;">
+                    Establish sliding-window rate limits restricting users to a maximum of 3 reviews per hour. Coordinated shilling attacks depend on massive volumes of ratings generated within brief intervals.
+                </p>
+            </div>
+            <div style="background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 14px 18px;">
+                <h4 style="color: var(--info-blue); margin-bottom: 4px;">2. Verified Purchase Weighted Recommendation</h4>
+                <p style="margin: 0; font-size: 13px;">
+                    Scale the ranking weight of non-verified purchases downwards by 70%. Shilling profiles rarely buy the targeted filler items. Verified purchases are much harder for bot networks to fabricate.
+                </p>
+            </div>
+            <div style="background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 14px 18px;">
+                <h4 style="color: var(--info-blue); margin-bottom: 4px;">3. Account Age Threshold Constraint</h4>
+                <p style="margin: 0; font-size: 13px;">
+                    Flag reviews from accounts younger than 14 days for manual review or secondary verification (e.g. captcha validation) if they exhibit high similarity scores (>0.75) with other reviews.
+                </p>
+            </div>
+            <div style="background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 14px 18px;">
+                <h4 style="color: var(--info-blue); margin-bottom: 4px;">4. Real-time Similarity Score Checking</h4>
+                <p style="margin: 0; font-size: 13px;">
+                    Deploy an online TF-IDF cosine-similarity check on incoming reviews against existing reviews by the same user or other reviews on the same product. High-similarity ratings indicate template duplication.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Report Footer -->
+    <footer style="margin-top: 40px; border-top: 1px solid var(--panel-border); padding-top: 18px; text-align: center; font-size: 12px; color: var(--text-dim);">
+        <p>ShieldReview Security &amp; Recommendation Engine Integrity Audit // B.Tech/M.Tech College Project</p>
+        <p>Generated by ShieldReview Analytics Engine. Copyright &copy; 2026. All rights reserved.</p>
+    </footer>
+</div>
+
+<style>
+.report-container {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 40px 48px;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+.report-logo {
+    font-family: var(--font-mono);
+    color: var(--signal-green);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.8px;
+}
+.report-section {
+    margin-top: 32px;
+}
+.report-section h2 {
+    color: var(--text-bright);
+    font-size: 18px;
+    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+}
+.report-section p {
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+@media print {
+    /* Print Layout Overrides */
+    body {
+        background: white !important;
+        color: black !important;
+    }
+    .sidebar, .no-print, .messages {
+        display: none !important;
+    }
+    .main-content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    .report-container {
+        border: none !important;
+        background: white !important;
+        color: black !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+    }
+    .report-section h2 {
+        color: black !important;
+        border-bottom-color: #ccc !important;
+    }
+    h1, h2, h3, h4, .report-logo {
+        color: black !important;
+    }
+    .stat-card, .card, td, th, table, tr {
+        background: white !important;
+        color: black !important;
+        border-color: #ddd !important;
+        box-shadow: none !important;
+    }
+    .progress-track {
+        background: #f0f0f0 !important;
+        border-color: #ddd !important;
+    }
+    .progress-fill {
+        background: #777 !important;
+    }
+    .chip {
+        border-color: #aaa !important;
+        color: black !important;
+        background: #f0f0f0 !important;
+    }
+    .page-break {
+        page-break-before: always;
+    }
+    p, td, th {
+        color: #222 !important;
+    }
+}
+</style>
+{% endblock %}

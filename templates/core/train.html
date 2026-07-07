@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% load core_extras %}
+{% block title %}Train Models — ShieldReview{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Model training</div>
+        <h1>Train Detection Models</h1>
+        <p>Each run trains Random Forest, SVM, and XGBoost on the full dataset and evaluates them on a held-out test split.</p>
+    </div>
+</div>
+
+<div class="grid grid-3">
+    {% for target, label in target_labels.items %}
+    <div class="card" id="card-{{ target }}">
+        <h3>{{ label }}</h3>
+        <p style="font-size: 13px; margin-bottom: 14px;">
+            {% if target == 'is_fake_review' %}
+                Binary classification using TF-IDF text features plus review metadata.
+            {% elif target == 'is_shilling_attack' %}
+                Binary classification using behavioural/profile features (rating patterns, account age, similarity score).
+            {% else %}
+                Multi-class classification of attack strategy: Genuine, Random, Average, Bandwagon, Love/Hate, Segment.
+            {% endif %}
+        </p>
+
+        <div id="status-{{ target }}">
+            {% if models_trained|get_item:target %}
+                <span class="chip chip-ready"><span class="chip-dot"></span>MODEL READY</span>
+            {% else %}
+                <span class="chip chip-pending"><span class="chip-dot pulse"></span>NOT TRAINED</span>
+            {% endif %}
+        </div>
+
+        <div class="progress-track" id="progress-track-{{ target }}" style="display:none;">
+            <div class="progress-fill" id="progress-fill-{{ target }}" style="width:0%;"></div>
+        </div>
+
+        <button class="btn btn-primary btn-block" style="margin-top: 14px;"
+                onclick="trainModel('{{ target }}')" id="btn-{{ target }}">
+            Train Random Forest + SVM + XGBoost
+        </button>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function getCookie(name) {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(';').shift();
+}
+
+function trainModel(target) {
+    const btn = document.getElementById('btn-' + target);
+    const status = document.getElementById('status-' + target);
+    const track = document.getElementById('progress-track-' + target);
+    const fill = document.getElementById('progress-fill-' + target);
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loading-spinner"></span> Training in progress…';
+    status.innerHTML = '<span class="chip chip-pending"><span class="chip-dot pulse"></span>TRAINING…</span>';
+    track.style.display = 'block';
+    fill.style.width = '15%';
+
+    let fakeProgress = 15;
+    const interval = setInterval(() => {
+        fakeProgress = Math.min(fakeProgress + 8, 92);
+        fill.style.width = fakeProgress + '%';
+    }, 600);
+
+    const formData = new FormData();
+    formData.append('target', target);
+
+    fetch('{% url "train_model_action" %}', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+        body: formData,
+    })
+    .then(res => res.json())
+    .then(data => {
+        clearInterval(interval);
+        fill.style.width = '100%';
+        if (data.success) {
+            status.innerHTML = '<span class="chip chip-ready"><span class="chip-dot"></span>MODEL READY</span>';
+            btn.innerHTML = 'Retrain Models';
+            btn.disabled = false;
+            setTimeout(() => { window.location.href = data.redirect_url; }, 500);
+        } else {
+            status.innerHTML = '<span class="chip chip-alert">ERROR</span>';
+            btn.innerHTML = 'Retry Training';
+            btn.disabled = false;
+            alert('Training failed: ' + (data.error || 'unknown error'));
+        }
+    })
+    .catch(err => {
+        clearInterval(interval);
+        status.innerHTML = '<span class="chip chip-alert">ERROR</span>';
+        btn.innerHTML = 'Retry Training';
+        btn.disabled = false;
+        alert('Training request failed: ' + err);
+    });
+}
+</script>
+{% endblock %}

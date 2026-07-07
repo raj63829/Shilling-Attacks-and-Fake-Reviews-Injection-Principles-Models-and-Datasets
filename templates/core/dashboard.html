@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% load core_extras %}
+{% block title %}Dashboard — ShieldReview{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Live overview</div>
+        <h1>Detection Dashboard</h1>
+        <p>Snapshot of the dataset, model readiness, and system activity.</p>
+    </div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom: 26px;">
+    <div class="stat-card">
+        <div class="stat-bar"></div>
+        <div class="stat-label">Total Reviews</div>
+        <div class="stat-value">{{ total_reviews|floatformat:0 }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-bar"></div>
+        <div class="stat-label">Predictions Made</div>
+        <div class="stat-value stat-accent">{{ total_predictions }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Targets Trained</div>
+        <div class="stat-value">
+            {% for target, ready in models_trained.items %}{% if ready %}✓{% endif %}{% endfor %}
+            {{ models_trained.values|length }}/3
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Training Runs</div>
+        <div class="stat-value">{{ latest_runs|length }}</div>
+    </div>
+</div>
+
+<div class="grid grid-3" style="margin-bottom: 26px;">
+    {% for target, label in target_labels.items %}
+    <div class="card card-tight">
+        <h3>{{ label }}</h3>
+        {% if models_trained|get_item:target %}
+            <span class="chip chip-ready"><span class="chip-dot"></span>MODEL READY</span>
+        {% else %}
+            <span class="chip chip-pending"><span class="chip-dot pulse"></span>NOT TRAINED</span>
+        {% endif %}
+        <div style="margin-top: 12px;">
+            <a href="{% url 'train_page' %}" class="btn" style="font-size:12px; padding: 8px 14px;">Train Now →</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 26px;">
+    <div class="card">
+        <h3>Genuine vs Fake Reviews</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ pie_fake }}" alt="Genuine vs Fake pie chart">
+    </div>
+    <div class="card">
+        <h3>Attack Type Distribution</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ bar_attack_type }}" alt="Attack type bar chart">
+    </div>
+</div>
+
+<div class="card">
+    <h3>Recent Training Runs</h3>
+    {% if latest_runs %}
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Target</th><th>Trained At</th><th>By</th><th></th></tr></thead>
+            <tbody>
+            {% for run in latest_runs %}
+                <tr>
+                    <td>{{ run.get_target_display }}</td>
+                    <td class="muted-mono">{{ run.trained_at|date:"d M Y, H:i" }}</td>
+                    <td>{{ run.triggered_by.username|default:"—" }}</td>
+                    <td><a href="{% url 'training_results' run.id %}">View results →</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p>No models trained yet. Head to <a href="{% url 'train_page' %}">Train Models</a> to get started.</p>
+    {% endif %}
+</div>
+{% endblock %}

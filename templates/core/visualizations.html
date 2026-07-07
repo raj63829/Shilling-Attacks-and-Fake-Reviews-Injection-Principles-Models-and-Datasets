@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Visualizations — ShieldReview{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Data exploration</div>
+        <h1>Dataset Visualizations</h1>
+        <p>Pie, bar, and line charts summarizing patterns across the 50,000-review dataset.</p>
+    </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 20px;">
+    <div class="card">
+        <h3>Genuine vs Fake Reviews</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ pie_fake }}" alt="Genuine vs fake pie chart">
+    </div>
+    <div class="card">
+        <h3>Normal Users vs Shilling Attackers</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ pie_shilling }}" alt="Shilling pie chart">
+    </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 20px;">
+    <div class="card">
+        <h3>Attack Type Distribution</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ bar_attack_type }}" alt="Attack type bar chart">
+    </div>
+    <div class="card">
+        <h3>Reviews by Product Category</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ bar_category }}" alt="Category bar chart">
+    </div>
+</div>
+
+<div class="card" style="margin-bottom: 20px;">
+    <h3>Review Volume by Rating</h3>
+    <img class="chart-img" src="data:image/png;base64,{{ line_rating }}" alt="Rating line chart">
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 20px;">
+    <div class="card">
+        <h3>Word Cloud — Genuine Reviews</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ wordcloud_genuine }}" alt="Genuine Reviews Word Cloud">
+    </div>
+    <div class="card">
+        <h3>Word Cloud — Fake Reviews</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ wordcloud_fake }}" alt="Fake Reviews Word Cloud">
+    </div>
+</div>
+{% endblock %}

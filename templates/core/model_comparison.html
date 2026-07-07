@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Compare Models — ShieldReview{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Cross-target comparison</div>
+        <h1>Model Comparison</h1>
+        <p>Latest training run for each detection target, side by side.</p>
+    </div>
+</div>
+
+{% for c in comparisons %}
+<div class="card" style="margin-bottom: 22px;">
+    <div class="section-title-row">
+        <h2>{{ c.label }}</h2>
+        {% if c.run %}
+        <a href="{% url 'training_results' c.run.id %}" class="muted-mono">View full results →</a>
+        {% endif %}
+    </div>
+
+    {% if not c.run %}
+        <p>Not trained yet. <a href="{% url 'train_page' %}">Train this model</a> to see comparison data.</p>
+    {% else %}
+        <div class="table-scroll" style="margin-bottom: 16px;">
+            <table>
+                <thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 Score</th></tr></thead>
+                <tbody>
+                {% for m in c.metrics_qs %}
+                    <tr>
+                        <td>{{ m.model_name }}{% if m.is_best %} <span class="chip chip-ready" style="margin-left:6px;">BEST</span>{% endif %}</td>
+                        <td class="muted-mono">{{ m.accuracy|floatformat:4 }}</td>
+                        <td class="muted-mono">{{ m.precision|floatformat:4 }}</td>
+                        <td class="muted-mono">{{ m.recall|floatformat:4 }}</td>
+                        <td class="muted-mono">{{ m.f1_score|floatformat:4 }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="grid grid-2">
+            <div><img class="chart-img" src="data:image/png;base64,{{ c.bar_png }}" alt="Bar comparison"></div>
+            <div><img class="chart-img" src="data:image/png;base64,{{ c.line_png }}" alt="Line comparison"></div>
+        </div>
+    {% endif %}
+</div>
+{% endfor %}
+{% endblock %}

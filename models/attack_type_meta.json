@@ -1,0 +1,1 @@
+{"label_names": ["Average", "Bandwagon", "Genuine", "LoveHate", "Random", "Segment"], "feature_dim": 9, "best_model": "XGBoost"}

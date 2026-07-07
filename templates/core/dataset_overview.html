@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load core_extras %}
+{% block title %}Dataset Overview — ShieldReview{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Source data</div>
+        <h1>Dataset Overview</h1>
+        <p>Shilling_Attack_Fake_Review_Dataset_50000.csv — {{ num_rows }} rows × {{ num_cols }} columns.</p>
+    </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 22px;">
+    <div class="card">
+        <h3>Reviews by Category</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ pie_category }}" alt="Category pie chart">
+    </div>
+    <div class="card">
+        <h3>Reviews by Device Type</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ bar_device }}" alt="Device bar chart">
+    </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 22px;">
+    <div class="card">
+        <h3>Normal Users vs Shilling Attackers</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ pie_shilling }}" alt="Shilling pie chart">
+    </div>
+    <div class="card">
+        <h3>Avg. Sentiment Score by Rating</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ line_sentiment }}" alt="Sentiment line chart">
+    </div>
+</div>
+
+<div class="card">
+    <h3>Sample Rows</h3>
+    <div class="table-scroll" style="max-height: 420px; overflow-y: auto;">
+        <table>
+            <thead>
+                <tr>
+                    {% for col in columns %}
+                        {% if col != 'review_text_clean' and col != 'verified_purchase_enc' %}
+                        <th>{{ col }}</th>
+                        {% endif %}
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in sample_rows %}
+                <tr>
+                    {% for col in columns %}
+                        {% if col != 'review_text_clean' and col != 'verified_purchase_enc' %}
+                        <td>{{ row|get_item:col }}</td>
+                        {% endif %}
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

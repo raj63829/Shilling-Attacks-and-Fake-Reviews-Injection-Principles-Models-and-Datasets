@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}ShieldReview — Shilling Attack & Fake Review Detection{% endblock %}
+{% block public_content %}
+<div class="landing">
+    <div class="radar-ring"></div>
+    <div class="radar-sweep"></div>
+    <div class="landing-content">
+        <div class="eyebrow">Recommendation Security System</div>
+        <h1>Catch fake reviews and<br>shilling attacks before<br>they skew the rankings.</h1>
+        <p class="lead">
+            A machine-learning system trained on 50,000 labeled reviews to detect
+            fake reviews, flag shilling-attack profiles, and classify the attack
+            strategy in use — Random, Average, Bandwagon, Love/Hate, or Segment.
+        </p>
+        <div class="landing-actions">
+            <a href="{% url 'login' %}" class="btn btn-primary">Sign In</a>
+            <a href="{% url 'register' %}" class="btn">Create Account</a>
+        </div>
+        <div class="landing-stats">
+            <div>
+                <div class="stat-num">50,000</div>
+                <div class="stat-lbl">Labeled Reviews</div>
+            </div>
+            <div>
+                <div class="stat-num">3</div>
+                <div class="stat-lbl">ML Models</div>
+            </div>
+            <div>
+                <div class="stat-num">5</div>
+                <div class="stat-lbl">Attack Types</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

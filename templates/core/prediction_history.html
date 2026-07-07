@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Prediction History — ShieldReview{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Audit log</div>
+        <h1>Prediction History</h1>
+        <p>All predictions made through the live detection interface.</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Review Snippet</th>
+                    <th>Rating</th>
+                    <th>Fake?</th>
+                    <th>Shilling?</th>
+                    <th>Attack Type</th>
+                    <th>Model</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in page_obj %}
+                <tr>
+                    <td class="muted-mono">{{ p.created_at|date:"d M Y, H:i" }}</td>
+                    <td>{{ p.review_text|truncatechars:60 }}</td>
+                    <td>{{ p.rating }}</td>
+                    <td>
+                        {% if p.predicted_is_fake == 1 %}<span class="badge-fake">FAKE</span>
+                        {% elif p.predicted_is_fake == 0 %}<span class="badge-genuine">GENUINE</span>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>
+                        {% if p.predicted_is_shilling == 1 %}<span class="badge-fake">ATTACK</span>
+                        {% elif p.predicted_is_shilling == 0 %}<span class="badge-genuine">NORMAL</span>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td class="muted-mono">{{ p.predicted_attack_type|default:"—" }}</td>
+                    <td class="muted-mono">{{ p.model_used }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7">No predictions yet. <a href="{% url 'predict_page' %}">Make your first prediction →</a></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div style="display:flex; gap: 10px; margin-top: 16px; justify-content: center;">
+        {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}" class="btn">← Prev</a>
+        {% endif %}
+        <span class="muted-mono" style="align-self:center;">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}" class="btn">Next →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

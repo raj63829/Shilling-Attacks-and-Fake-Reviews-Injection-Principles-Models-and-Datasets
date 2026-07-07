@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Training Results — ShieldReview{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Run #{{ run.id }} · {{ run.trained_at|date:"d M Y, H:i" }}</div>
+        <h1>{{ target_label }} — Results</h1>
+        <p>Random Forest, SVM, and XGBoost trained and evaluated on an 80/20 train-test split.</p>
+    </div>
+    <a href="{% url 'train_page' %}" class="btn">← Back to Training</a>
+</div>
+
+<div class="grid grid-3" style="margin-bottom: 24px;">
+    {% for m in metrics_qs %}
+    <div class="card">
+        <div class="section-title-row">
+            <h3>{{ m.model_name }}</h3>
+            {% if m.is_best %}<span class="chip chip-ready">BEST</span>{% endif %}
+        </div>
+        <div class="kv-row"><span class="k">Accuracy</span><span class="v">{{ m.accuracy|floatformat:4 }}</span></div>
+        <div class="kv-row"><span class="k">Precision</span><span class="v">{{ m.precision|floatformat:4 }}</span></div>
+        <div class="kv-row"><span class="k">Recall</span><span class="v">{{ m.recall|floatformat:4 }}</span></div>
+        <div class="kv-row"><span class="k">F1 Score</span><span class="v">{{ m.f1_score|floatformat:4 }}</span></div>
+        <div class="kv-row"><span class="k">Training Time</span><span class="v">{{ m.training_time_seconds|floatformat:2 }}s</span></div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 24px;">
+    <div class="card">
+        <h3>Performance Comparison (Bar)</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ bar_png }}" alt="Bar chart comparison">
+    </div>
+    <div class="card">
+        <h3>Performance Comparison (Line)</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ line_png }}" alt="Line chart comparison">
+    </div>
+</div>
+
+<h2 style="margin-bottom: 14px;">Confusion Matrices</h2>
+<div class="grid grid-3">
+    {% for model_name, img in cm_images.items %}
+    <div class="card">
+        <h3>{{ model_name }}</h3>
+        <img class="chart-img" src="data:image/png;base64,{{ img }}" alt="{{ model_name }} confusion matrix">
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

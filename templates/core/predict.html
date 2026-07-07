@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block title %}Live Prediction — ShieldReview{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Live inference</div>
+        <h1>Predict on a New Review</h1>
+        <p>Enter a review and its profile signals to check for fake-review and shilling-attack patterns.</p>
+    </div>
+</div>
+
+{% if not any_trained %}
+<div class="card" style="border-color: var(--warn-amber); margin-bottom: 20px;">
+    <p style="color: var(--warn-amber); margin: 0;">⚠ No models have been trained yet. <a href="{% url 'train_page' %}">Train models first</a> to enable predictions.</p>
+</div>
+{% endif %}
+
+<div class="grid" style="grid-template-columns: 1.1fr 0.9fr; gap: 20px;">
+    <div class="card">
+        <h3>Review &amp; Profile Details</h3>
+        <form id="predict-form">
+            <div class="form-group">
+                <label>Review Text</label>
+                <textarea name="review_text" id="review_text" placeholder="Paste or type the review text here…" required></textarea>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Rating (1-5)</label>
+                    <input type="number" name="rating" min="1" max="5" value="5" required>
+                </div>
+                <div class="form-group">
+                    <label>Sentiment Score (-1 to 1)</label>
+                    <input type="number" name="sentiment_score" step="0.01" min="-1" max="1" value="0.5" required>
+                </div>
+                <div class="form-group">
+                    <label>Verified Purchase</label>
+                    <select name="verified_purchase">
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Helpful Votes</label>
+                    <input type="number" name="helpful_votes" value="2" required>
+                </div>
+                <div class="form-group">
+                    <label>Account Age (days)</label>
+                    <input type="number" name="account_age_days" value="700" required>
+                </div>
+                <div class="form-group">
+                    <label>Total Reviews by User</label>
+                    <input type="number" name="total_reviews_by_user" value="15" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Avg. User Rating Given</label>
+                    <input type="number" name="avg_user_rating" step="0.01" value="3.8" required>
+                </div>
+                <div class="form-group">
+                    <label>Review Similarity Score</label>
+                    <input type="number" name="review_similarity_score" step="0.01" min="0" max="1" value="0.3" required>
+                </div>
+                <div class="form-group">
+                    <label>Model</label>
+                    <select name="model_name">
+                        {% for m in model_names %}
+                        <option value="{{ m }}">{{ m }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="predict-btn" {% if not any_trained %}disabled{% endif %}>
+                Run Detection
+            </button>
+        </form>
+    </div>
+
+    <div class="card" id="result-card">
+        <h3>Prediction Result</h3>
+        <div id="result-placeholder" class="muted-mono">Submit the form to see predictions here.</div>
+        <div id="result-content" style="display:none;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function getCookie(name) {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(';').shift();
+}
+
+document.getElementById('predict-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('predict-btn');
+    const placeholder = document.getElementById('result-placeholder');
+    const content = document.getElementById('result-content');
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loading-spinner"></span> Analyzing…';
+    placeholder.style.display = 'block';
+    content.style.display = 'none';
+    placeholder.innerHTML = 'Running inference…';
+
+    const formData = new FormData(this);
+    const reviewText = document.getElementById('review_text').value;
+    formData.append('review_length', reviewText.length);
+
+    fetch('{% url "predict_action" %}', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+        body: formData,
+    })
+    .then(res => res.json())
+    .then(data => {
+        btn.disabled = false;
+        btn.innerHTML = 'Run Detection';
+        placeholder.style.display = 'none';
+        content.style.display = 'block';
+
+        const fakeLabel = data.is_fake_review === 1 ? 'FAKE REVIEW' : (data.is_fake_review === 0 ? 'GENUINE REVIEW' : 'UNAVAILABLE');
+        const fakeClass = data.is_fake_review === 1 ? 'result-fake' : 'result-genuine';
+        const shillLabel = data.is_shilling_attack === 1 ? 'SHILLING ATTACK DETECTED' : (data.is_shilling_attack === 0 ? 'NORMAL USER PROFILE' : 'UNAVAILABLE');
+        const shillClass = data.is_shilling_attack === 1 ? 'result-fake' : 'result-genuine';
+
+        let html = '';
+        html += `<div class="result-banner ${fakeClass}"><strong>${fakeLabel}</strong></div>`;
+        html += `<div class="result-banner ${shillClass}"><strong>${shillLabel}</strong></div>`;
+        html += `<div class="kv-row"><span class="k">Attack Type</span><span class="v">${data.attack_type || 'N/A'}</span></div>`;
+        html += `<div class="kv-row"><span class="k">Model Used</span><span class="v">${data.model_used}</span></div>`;
+
+        if (data.errors && data.errors.length > 0) {
+            html += `<div class="muted-mono" style="margin-top:10px; color: var(--warn-amber);">Notes: ${data.errors.join('; ')}</div>`;
+        }
+
+        content.innerHTML = html;
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btn.innerHTML = 'Run Detection';
+        placeholder.style.display = 'block';
+        placeholder.innerHTML = 'Error: ' + err;
+    });
+});
+</script>
+{% endblock %}

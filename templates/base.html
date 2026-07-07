@@ -1,0 +1,65 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Shilling Attack & Fake Review Detection{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+</head>
+<body>
+    {% if user.is_authenticated %}
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <span class="brand-icon">🛡️</span>
+                <span class="brand-text">ShieldReview</span>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">📊 Dashboard</a>
+                <a href="{% url 'dataset_overview' %}" class="nav-link {% if request.resolver_match.url_name == 'dataset_overview' %}active{% endif %}">🗂️ Dataset</a>
+                <a href="{% url 'train_page' %}" class="nav-link {% if request.resolver_match.url_name == 'train_page' %}active{% endif %}">⚙️ Train Models</a>
+                <a href="{% url 'model_comparison' %}" class="nav-link {% if request.resolver_match.url_name == 'model_comparison' %}active{% endif %}">📈 Compare Models</a>
+                <a href="{% url 'predict_page' %}" class="nav-link {% if request.resolver_match.url_name == 'predict_page' %}active{% endif %}">🔍 Live Prediction</a>
+                <a href="{% url 'prediction_history' %}" class="nav-link {% if request.resolver_match.url_name == 'prediction_history' %}active{% endif %}">🕘 Prediction History</a>
+                <a href="{% url 'visualizations_page' %}" class="nav-link {% if request.resolver_match.url_name == 'visualizations_page' %}active{% endif %}">📉 Visualizations</a>
+                {% if user.is_staff %}
+                <a href="{% url 'admin_portal' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_portal' %}active{% endif %}">🔒 Admin Portal</a>
+                {% endif %}
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-chip">👤 {{ user.username }}</div>
+                <div style="margin: 4px 0 8px;">
+                    <a href="{% url 'become_admin_demo' %}" class="btn" style="padding: 4px 8px; font-size: 10px; display: inline-flex; border-color: var(--panel-border); background: var(--void); color: var(--text-muted); text-align: center; width: 100%; justify-content: center;">
+                        {% if user.is_staff %}Demote Admin{% else %}Become Admin (Demo){% endif %}
+                    </a>
+                </div>
+                <a href="{% url 'logout' %}" class="logout-link">Logout</a>
+            </div>
+        </aside>
+        <main class="main-content">
+            {% if messages %}
+                <div class="messages">
+                    {% for message in messages %}
+                        <div class="message message-{{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% else %}
+        {% if messages %}
+            <div class="messages messages-public">
+                {% for message in messages %}
+                    <div class="message message-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% block public_content %}{% endblock %}
+    {% endif %}
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>
